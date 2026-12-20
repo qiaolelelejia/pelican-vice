@@ -1,0 +1,4 @@
+node_modules/
+shots/
+*.log
+pelican-vice-web.zip

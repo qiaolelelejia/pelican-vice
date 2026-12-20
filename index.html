@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#ff846b" />
+    <meta name="description" content="Pelican Vice — a sunny, funny, free-roaming 3D bike-theft caper on the coast of Vice Bay." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Pelican Vice — Steal Rides. Rule the Coast.</title>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
+      <defs>
+        <symbol id="pv-mark" viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="57" fill="#102941" />
+          <circle cx="60" cy="60" r="51" fill="#ffbc4d" />
+          <g fill="#ff7c64">
+            <path d="M60 3 L65 18 L55 18 Z" />
+            <path d="M60 117 L65 102 L55 102 Z" />
+            <path d="M3 60 L18 65 L18 55 Z" />
+            <path d="M117 60 L102 65 L102 55 Z" />
+            <path d="M20 20 L34 29 L27 35 Z" />
+            <path d="M100 20 L86 29 L93 35 Z" />
+            <path d="M20 100 L34 91 L27 85 Z" />
+            <path d="M100 100 L86 91 L93 85 Z" />
+          </g>
+          <circle cx="60" cy="62" r="38" fill="#ffd15a" />
+          <path d="M57 103 C55 88 54 74 44 62 C38 55 42 48 51 51 C58 53 58 60 61 66 C64 72 72 76 78 69 L82 103 Z" fill="#fff8e8" />
+          <path d="M83 51 C93 50 105 55 115 65 C104 64 93 63 80 62 Z" fill="#ffae3b" />
+          <path d="M80 62 C84 83 99 89 115 66 C103 70 92 69 80 62 Z" fill="#ff8742" />
+          <path d="M82 63 C92 65 102 66 114 66" stroke="#d45f2e" stroke-width="2" fill="none" opacity=".5" />
+          <path d="M62 47 C68 44 76 45 81 48 L81 56 C75 58 67 57 62 54 Z" fill="#17283d" />
+          <path d="M83 48 L96 50 L95 57 C89 60 84 58 82 55 Z" fill="#17283d" />
+          <rect x="79" y="49" width="5" height="2.6" rx="1" fill="#ffd15a" />
+          <path d="M96 51 L106 54" stroke="#17283d" stroke-width="2.6" stroke-linecap="round" />
+          <path d="M67 49 L72 47" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity=".6" />
+          <path d="M47 97 C55 102 63 102 70 98 L70 105 C62 109 53 107 46 103 Z" fill="#22b8b1" />
+          <circle cx="63" cy="100" r="2.3" fill="#ffd45a" />
+        </symbol>
+        <symbol id="pv-bike" viewBox="0 0 48 32">
+          <g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="21" r="8" />
+            <circle cx="37" cy="21" r="8" />
+            <path d="M11 21 L20 9 L30 21 L20 21 L26 9 L37 21 M19 9 L25 9 M30 21 L29 6 L35 6" />
+          </g>
+        </symbol>
+        <symbol id="pv-pause" viewBox="0 0 24 24">
+          <rect x="5" y="4" width="5" height="16" rx="1.6" fill="currentColor" />
+          <rect x="14" y="4" width="5" height="16" rx="1.6" fill="currentColor" />
+        </symbol>
+      </defs>
+    </svg>
+
+    <div id="app">
+      <canvas id="game-canvas" aria-label="Pelican Vice — a sun-soaked 3D pelican cycling game"></canvas>
+      <div id="speedlines" aria-hidden="true"></div>
+      <div id="vignette" aria-hidden="true"></div>
+
+      <div id="hud">
+        <div id="top-hud">
+          <div class="brand-card glass" id="brandCard">
+            <svg class="brand-mark small" aria-hidden="true"><use href="#pv-mark" /></svg>
+            <div class="brand-copy">
+              <div class="wordmark compact"><span>PELICAN</span><strong>VICE</strong></div>
+              <div class="heat-row" id="heatRow">
+                <span class="heat-label">HEAT</span>
+                <span class="heat-stars" id="heatStars"><i>★</i><i>★</i><i>★</i></span>
+                <span class="heat-status" id="heatStatus">LOW PROFILE</span>
+              </div>
+              <div class="evade-track"><i id="evadeFill"></i></div>
+            </div>
+          </div>
+
+          <div class="objective-card glass" id="objectiveCard" data-tone="calm">
+            <span class="obj-icon" id="objIcon">◆</span>
+            <div class="obj-copy">
+              <span class="micro" id="objEyebrow">FIRST LIFT</span>
+              <strong id="objTitle">Catch Babs on the boulevard</strong>
+              <span class="obj-sub" id="objSub">Pull alongside and press E to snatch her ride.</span>
+            </div>
+          </div>
+
+          <div class="bank-card glass">
+            <div class="bank-main">
+              <span class="micro">SHIFT BANK</span>
+              <div class="money" id="bankValue">$0</div>
+            </div>
+            <div class="bank-side">
+              <span class="micro">BEST SHIFT</span>
+              <strong id="bestValue">$0</strong>
+              <span class="rank-chip" id="bankRank">SUNBURNT ROOKIE</span>
+            </div>
+            <button class="icon-btn" id="pauseBtn" type="button" aria-label="Pause game" title="Pause (P / Esc)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#pv-pause" /></svg>
+            </button>
+            <div class="goal-row">
+              <div class="goal-track"><i id="goalFill"></i></div>
+              <span id="goalLabel">$0 / $15,000</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="worldTags"></div>
+        <div id="toasts" aria-live="polite"></div>
+
+        <div id="introCard">
+          <span id="introKicker">VICE BAY · 2:42 PM · 86°F</span>
+          <strong id="introTitle">MARIGOLD MILE</strong>
+          <em id="introSub">Sun's out. Beaks out.</em>
+        </div>
+
+        <div id="bustWarning">
+          <span><b>CUFFING IN PROGRESS</b> — GIVE IT THE BEANS!</span>
+          <div class="bust-track"><i id="bustFill"></i></div>
+        </div>
+
+        <div id="bottom-hud">
+          <section class="ride-card glass" id="rideCard">
+            <div class="ride-line">
+              <div class="ride-icon"><svg viewBox="0 0 48 32" aria-hidden="true"><use href="#pv-bike" /></svg></div>
+              <div class="ride-name-wrap">
+                <span class="micro" id="rideKicker">HOME BIKE · CLEAN</span>
+                <strong id="rideName">Sunny D.</strong>
+              </div>
+              <span class="ride-pill" id="ridePill">STARTER</span>
+            </div>
+            <div class="boost-row" id="boostRow">
+              <div class="boost-label">
+                <span><b>FISH-OIL BOOST</b></span>
+                <span class="keycap mini" id="boostKey">SPACE</span>
+              </div>
+              <div class="boost-bar" id="boostBar" role="progressbar" aria-label="Boost" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></div>
+              <span id="boostPct">100%</span>
+            </div>
+            <button class="radio-chip" id="radioChip" type="button" title="Toggle soundtrack mute">
+              <span class="eq" id="radioEq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+              <span class="radio-copy">
+                <small id="radioStation">VICE FM 98.6</small>
+                <strong id="radioTrack">Marigold Cruise</strong>
+              </span>
+              <span class="radio-hint" id="radioHint">SOUND</span>
+            </button>
+          </section>
+
+          <div id="promptDock"></div>
+
+          <section class="map-card" id="mapCard">
+            <div class="minimap-shell">
+              <canvas id="minimap" width="440" height="440"></canvas>
+              <span class="map-north">N</span>
+              <span class="map-title">VICE BAY</span>
+            </div>
+            <div class="speed-pill"><span id="speedValue">0</span><small>KM/H</small></div>
+          </section>
+        </div>
+      </div>
+
+      <div id="touchControls" aria-hidden="true">
+        <div class="touch-left">
+          <button class="tbtn steer" data-hold="left" type="button" aria-label="Steer left"><span class="tbtn-arrow">◀</span><small>TURN</small></button>
+          <button class="tbtn steer" data-hold="right" type="button" aria-label="Steer right"><span class="tbtn-arrow">▶</span><small>TURN</small></button>
+        </div>
+        <div class="touch-right">
+          <div class="touch-actions">
+            <button class="tbtn act boost" data-hold="boost" type="button" aria-label="Hold to boost"><span class="tbtn-symbol">»</span><small>BOOST</small></button>
+            <button class="tbtn act kick" id="touchKick" data-action="kick" type="button" aria-label="Kick nearby rider"><span class="tbtn-symbol">↯</span><small>KICK</small></button>
+            <button class="tbtn act snatch" id="touchSnatch" data-action="snatch" type="button" aria-label="Snatch nearby bike"><span class="tbtn-symbol">✦</span><small>SNATCH</small></button>
+          </div>
+          <div class="touch-drive">
+            <button class="tbtn pedal brake" data-hold="brake" type="button" aria-label="Brake or back up"><span class="tbtn-symbol">▼</span><small>BRAKE</small></button>
+            <button class="tbtn pedal gas" data-hold="gas" type="button" aria-label="Hold to pedal forward"><span class="tbtn-symbol">▲</span><small>PEDAL</small></button>
+          </div>
+        </div>
+      </div>
+
+      <div id="pauseScreen" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle" aria-hidden="true">
+        <div class="overlay-backdrop"></div>
+        <div class="modal-card pause-card">
+          <button class="modal-close" id="resumeX" type="button" aria-label="Resume ride">×</button>
+          <div class="pause-head">
+            <svg class="brand-mark medium" aria-hidden="true"><use href="#pv-mark" /></svg>
+            <div>
+              <span class="micro">PELICAN VICE · VICE BAY</span>
+              <div class="pause-title-row">
+                <h2 id="pauseTitle">SHIFT PAUSED</h2>
+                <span class="pause-badge">THE COAST CAN WAIT</span>
+              </div>
+              <p>The patrol is also taking five. Suspiciously polite of them.</p>
+            </div>
+          </div>
+
+          <div class="pause-stats">
+            <div><span class="micro">SHIFT BANK</span><strong id="pauseBank">$0</strong></div>
+            <div><span class="micro">BEST SHIFT</span><strong id="pauseBest">$0</strong></div>
+            <div><span class="micro">RIDES LIFTED</span><strong id="pauseLifted">0</strong></div>
+            <div><span class="micro">TAIL KICKS</span><strong id="pauseKicks">0</strong></div>
+            <div><span class="micro">CURRENT RANK</span><strong id="pauseRank">SUNBURNT ROOKIE</strong></div>
+          </div>
+
+          <div class="pause-grid">
+            <section class="control-panel">
+              <h3>HOW TO VICE</h3>
+              <div class="controls-grid">
+                <div class="control-row">
+                  <div class="keys"><kbd>W</kbd><kbd>↑</kbd></div>
+                  <div><b>Pedal</b><span>Hold to ride forward.</span></div>
+                </div>
+                <div class="control-row">
+                  <div class="keys"><kbd>S</kbd><kbd>↓</kbd></div>
+                  <div><b>Brake / back up</b><span>Slow down, then reverse.</span></div>
+                </div>
+                <div class="control-row">
+                  <div class="keys"><kbd>A</kbd><kbd>←</kbd><kbd>D</kbd><kbd>→</kbd></div>
+                  <div><b>Steer</b><span>Always from the rider's point of view.</span></div>
+                </div>
+                <div class="control-row">
+                  <div class="keys"><kbd class="wide">SPACE</kbd><kbd class="wide">SHIFT</kbd></div>
+                  <div><b>Fish-oil boost</b><span>Hold. Kicks top up the tank.</span></div>
+                </div>
+                <div class="control-row">
+                  <div class="keys"><kbd>E</kbd></div>
+                  <div><b>Snatch a ride</b><span>Pull alongside, grab it, become a problem.</span></div>
+                </div>
+                <div class="control-row">
+                  <div class="keys"><kbd>F</kbd></div>
+                  <div><b>Tail kick</b><span>Launch the rider, then scoop their bike with E.</span></div>
+                </div>
+              </div>
+              <div class="touch-help">
+                <p><b>◀ ▶</b> Steer left or right — always from the rider’s point of view.</p>
+                <p><b>▲ PEDAL</b> hold to ride · <b>▼ BRAKE</b> brake, then back up.</p>
+                <p><b>» BOOST</b> hold for fish-oil power · <b>↯ KICK</b> launch a rider · <b>✦ SNATCH</b> grab their bike.</p>
+                <p class="touch-help-note">Prompt chips above the road are tappable too. No keyboard required.</p>
+              </div>
+              <div class="pause-tip"><b>FENCE SMART:</b> break line of sight for 4 seconds to shake the patrol. Then roll into Big Tuna's golden ring to bank your ride — and chase a bigger one.</div>
+            </section>
+
+            <section class="settings-panel">
+              <h3>RADIO &amp; FEEL</h3>
+              <label class="slider-row" for="musicSlider">
+                <span>Soundtrack</span>
+                <input id="musicSlider" type="range" min="0" max="100" value="56" />
+                <output id="musicOut" for="musicSlider">56%</output>
+              </label>
+              <label class="slider-row" for="sfxSlider">
+                <span>Sound effects</span>
+                <input id="sfxSlider" type="range" min="0" max="100" value="82" />
+                <output id="sfxOut" for="sfxSlider">82%</output>
+              </label>
+              <div class="toggle-row">
+                <button class="pill-toggle" id="muteToggle" type="button">SOUND: ON</button>
+                <button class="pill-toggle" id="touchToggle" type="button">TOUCH CONTROLS: AUTO</button>
+              </div>
+              <div class="radio-now">
+                <div class="eq static" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                <div><span class="micro">NOW PLAYING · VICE FM 98.6</span><strong id="pauseRadioTitle">Marigold Cruise</strong><small id="pauseRadioSub">Original soundtrack · synths, steel drums &amp; questionable decisions</small></div>
+              </div>
+              <p class="device-note">Best with headphones. Your best shift, volumes and settings are saved on this device.</p>
+            </section>
+          </div>
+
+          <div class="pause-actions">
+            <button class="btn btn-primary" id="resumeBtn" type="button"><span>RESUME RIDE</span><kbd>P</kbd></button>
+            <button class="btn btn-ghost" id="restartBtn" type="button">RESTART SHIFT</button>
+            <span class="pause-foot">ESC / P to resume</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="bustedScreen" class="overlay" role="dialog" aria-modal="true" aria-labelledby="bustedTitle" aria-hidden="true">
+        <div class="overlay-backdrop"></div>
+        <div class="modal-card busted-card">
+          <div class="police-tape" aria-hidden="true">
+            <div class="tape-track">
+              <span>VICE BAY P.D.</span><b>★</b><span>BEHIND BARS &amp; BEAKS</span><b>★</b><span>VICE BAY P.D.</span><b>★</b><span>CASE CLOSED</span><b>★</b><span>VICE BAY P.D.</span><b>★</b><span>BEHIND BARS &amp; BEAKS</span><b>★</b>
+            </div>
+          </div>
+          <div class="busted-hero">
+            <div class="busted-kicker"><span class="siren-dot"></span> BAY PATROL · CASE #<span id="bustedCase">0000</span></div>
+            <h2 id="bustedTitle">BUSTED!</h2>
+            <p id="bustedQuip">The patrol found your beak on camera.</p>
+          </div>
+          <div class="busted-stats">
+            <div class="stat-big">
+              <span class="micro">SHIFT BANK · SECURED</span>
+              <strong id="bustedBank">$0</strong>
+              <span class="best-flag hidden" id="bustedBestFlag">★ NEW BEST SHIFT ★</span>
+            </div>
+            <div><span class="micro">HOT BIKE IMPOUNDED</span><strong id="bustedImpounded">$0</strong><span class="stat-sub" id="bustedImpoundedName">Nothing hot on you</span></div>
+            <div><span class="micro">RIDES LIFTED</span><strong id="bustedLifted">0</strong></div>
+            <div><span class="micro">BEST SHIFT</span><strong id="bustedBest">$0</strong></div>
+            <div><span class="micro">DISTANCE</span><strong id="bustedDistance">0.0 km</strong></div>
+            <div><span class="micro">TAIL KICKS</span><strong id="bustedKicks">0</strong></div>
+          </div>
+          <div class="busted-actions">
+            <button class="btn btn-primary btn-big" id="againBtn" type="button"><span>RIDE AGAIN</span><kbd>R</kbd></button>
+            <div class="busted-actions-copy">
+              <b id="bustedRank">SUNBURNT ROOKIE</b>
+              <span>Fresh shift. Fresh loaner. Same suspicious beak.</span>
+            </div>
+          </div>
+          <p class="busted-foot">Your banked shift stays banked. The hot bike stays with evidence.</p>
+        </div>
+      </div>
+
+      <div id="fadeCurtain" aria-hidden="true"></div>
+
+      <div id="loadingScreen">
+        <div class="loading-sun"></div>
+        <svg class="brand-mark loading-mark" aria-hidden="true"><use href="#pv-mark" /></svg>
+        <div class="loading-wordmark"><span>PELICAN</span><strong>VICE</strong></div>
+        <p class="loading-tag">STEAL RIDES. RULE THE COAST.</p>
+        <div class="loading-track"><i></i></div>
+        <span class="loading-copy" id="loadingCopy">WARMING UP THE COAST…</span>
+        <span class="loading-hint">WASD / ARROWS TO RIDE · E TO SNATCH · F TO KICK · SPACE TO BOOST</span>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

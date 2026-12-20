@@ -1,0 +1,27 @@
+{
+  "name": "pelican-vice",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Pelican Vice — a sun-soaked, free-roaming 3D bike-theft caper on the coast of Vice Bay.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "start": "vite preview --host 127.0.0.1 --port 4173",
+    "test:flow": "node tests/test-flow.mjs",
+    "test:extra": "node tests/test-extra.mjs",
+    "test:mobile": "node tests/test-mobile.mjs landscape && node tests/test-mobile.mjs portrait",
+    "test:autopilot": "node tests/test-autopilot.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/outfit": "^5.1.0",
+    "@fontsource/bungee": "^5.1.0",
+    "@fontsource/lilita-one": "^5.1.0",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.49.0",
+    "vite": "^6.0.7"
+  }
+}
