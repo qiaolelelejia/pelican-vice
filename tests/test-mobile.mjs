@@ -58,8 +58,13 @@ const boxes = () =>
     return { vw: innerWidth, vh: innerHeight, boxes: out, touchMode: document.body.classList.contains('touch-mode'), coarse: matchMedia('(pointer: coarse)').matches, maxTouch: navigator.maxTouchPoints };
   });
 
-await sleep(350);
 let s = await state();
+check('phone opens on the cinematic title screen', s.mode === 'title' && s.touch, s.mode);
+await page.screenshot({ path: `${outDir}/mobile-${mode}${hq ? '-hq' : ''}-title.png` });
+await page.locator('#titleStart').tap();
+s = await waitState((x) => x.mode === 'playing', 16000, 'phone title start');
+await sleep(350);
+s = await state();
 let info = await boxes();
 console.log('INFO', JSON.stringify(info));
 check('touch mode auto-detects on phone', s.touch && info.touchMode, JSON.stringify({ touch: s.touch, coarse: info.coarse, maxTouch: info.maxTouch }));

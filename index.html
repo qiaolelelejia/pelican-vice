@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#ff846b" />
-    <meta name="description" content="Pelican Vice — a sunny, funny, free-roaming 3D bike-theft caper on the coast of Vice Bay." />
+    <meta name="theme-color" content="#ff9a76" />
+    <meta name="description" content="Pelican Vice — a golden-hour, free-roaming 3D pelican bike-theft caper on the coast of Vice Bay. Steal bikes, kick birds, chase the sunset." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>Pelican Vice — Steal Rides. Rule the Coast.</title>
+    <title>Pelican Vice — Steal Bikes. Kick Birds. Chase the Sunset.</title>
   </head>
   <body>
     <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
@@ -55,6 +55,66 @@
       <canvas id="game-canvas" aria-label="Pelican Vice — a sun-soaked 3D pelican cycling game"></canvas>
       <div id="speedlines" aria-hidden="true"></div>
       <div id="vignette" aria-hidden="true"></div>
+      <div id="grain" aria-hidden="true"></div>
+
+      <section id="titleScreen" class="title-screen" role="dialog" aria-modal="true" aria-labelledby="titleLogo" aria-hidden="true">
+        <div class="title-shade" aria-hidden="true"></div>
+        <header class="title-bar">
+          <div class="title-loc">
+            <span class="loc-sun"></span>
+            <b>PELICAN VICE</b>
+            <i></i>
+            <span>VICE BAY · MARIGOLD MILE</span>
+            <em>GOLDEN HOUR</em>
+          </div>
+          <button class="title-sound" id="titleSound" type="button" aria-label="Toggle sound">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.4L12 5.6v12.8l-4.6-3.9H4z" fill="currentColor"/><path d="M15.2 8.1a5.4 5.4 0 010 7.8M17.9 5.4a9.3 9.3 0 010 13.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+            <span id="titleSoundLabel">SOUND ON</span>
+          </button>
+        </header>
+        <main class="title-main">
+          <div class="title-eyebrow"><i></i><span>A SUN-SOAKED CRIME SPREE</span><i></i></div>
+          <h1 class="title-logo" id="titleLogo" aria-label="Pelican Vice">
+            <span class="logo-pelican">PELICAN</span>
+            <span class="logo-vice-wrap"><span class="logo-vice">VICE</span><span class="logo-sun" aria-hidden="true"></span></span>
+          </h1>
+          <p class="title-tagline">Steal bikes. Kick birds. <em>Chase the sunset.</em></p>
+          <p class="title-blurb">Duke Pellicano has a bike, a beak and a plan: borrow every set of wheels on Marigold Mile, kick the riders into next week, and outrun the Bay Patrol before the sun clocks out.</p>
+          <div class="title-actions">
+            <button class="title-cta" id="titleStart" type="button">
+              <span class="title-cta-copy">
+                <small id="titleStartHint">SHIFT 1 · GOLDEN HOUR</small>
+                <strong><span id="titleStartLabel">START RIDING</span><span class="title-cta-arrow" aria-hidden="true">→</span></strong>
+              </span>
+            </button>
+            <button class="title-how-btn" id="titleHow" type="button"><span class="title-how-icon">?</span><span>HOW TO PLAY</span></button>
+          </div>
+          <div class="title-stats" aria-label="Career stats">
+            <div class="title-stat rank"><span class="stat-star">★</span><div><small>CAREER RANK</small><strong id="titleRank">SUNBURNT ROOKIE</strong></div></div>
+            <div><small>CAREER BANKED</small><strong id="titleBanked">$0</strong></div>
+            <div><small>BEST HAUL</small><strong id="titleBest">$0</strong></div>
+            <div><small>BIKES LIFTED</small><strong id="titleLifted">0</strong></div>
+          </div>
+          <div class="title-cast"><span>STARTING</span><p><b>Duke Pellicano</b> on Sunny D. <i>·</i> <b>Babs Beakman</b> on Mint Condition <i>·</i> <b>Mayor Mortimer</b> on Golden Beak <i>·</i> <b>The Bay Patrol</b></p></div>
+        </main>
+        <footer class="title-foot">
+          <div class="title-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>ride</span> <i>·</i> <kbd>SHIFT</kbd><span>boost</span> <i>·</i> <kbd>E</kbd><span>snatch</span> <i>·</i> <kbd>F</kbd><span>kick</span></div>
+          <div class="title-touch-tip"><span>TOUCH CONTROLS APPEAR WHEN YOU RIDE</span></div>
+          <div class="title-radio"><span class="title-radio-bars"><i></i><i></i><i></i><i></i></span><span>VICE FM 98.6</span><i>·</i><strong>Marigold Cruise</strong><em>ORIGINAL SOUNDTRACK</em></div>
+        </footer>
+        <div class="title-how-panel" id="titleHowPanel" aria-hidden="true">
+          <button class="how-close" id="titleHowClose" type="button" aria-label="Close how to play">×</button>
+          <span class="micro">HOW TO VICE · 60-SECOND PRIMER</span>
+          <h2>The coast is yours. <em>Beak first.</em></h2>
+          <div class="how-grid">
+            <div><span class="how-key">E</span><div><b>SNATCH A RIDE</b><p>Pull alongside any marked pelican until the SNATCH prompt appears, then grab their bike. Higher-value bikes are faster and worth more at the fence.</p></div></div>
+            <div><span class="how-key">F</span><div><b>TAIL KICK</b><p>Launch the rider and leave their bike rolling. Press E to scoop it up. Kicking the Bay Patrol stuns them and tops up your boost.</p></div></div>
+            <div><span class="how-key">★</span><div><b>SHAKE THE PATROL</b><p>Every lift raises your heat. Break line of sight for four seconds — side streets, alleys and the pier all work — and the patrol loses you.</p></div></div>
+            <div><span class="how-key">$</span><div><b>BANK IT AT BIG TUNA’S</b><p>With heat cleared, roll into the golden ring in the alley. He pays full value and hands you a loaner. Get busted and the hot bike is impounded.</p></div></div>
+          </div>
+          <div class="how-foot"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ride</span><span><kbd>SPACE</kbd> boost</span><span><kbd>P</kbd> pause</span><span><kbd>ENTER</kbd> start</span></div>
+        </div>
+      </section>
 
       <div id="hud">
         <div id="top-hud">
@@ -123,6 +183,12 @@
                 <strong id="rideName">Sunny D.</strong>
               </div>
               <span class="ride-pill" id="ridePill">STARTER</span>
+            </div>
+            <div class="ride-stats" aria-hidden="true">
+              <div><small>TOP</small><i><b data-ride-stat="top"></b></i></div>
+              <div><small>ACC</small><i><b data-ride-stat="acc"></b></i></div>
+              <div><small>GRIP</small><i><b data-ride-stat="grip"></b></i></div>
+              <div><small>NITRO</small><i><b data-ride-stat="nitro"></b></i></div>
             </div>
             <div class="boost-row" id="boostRow">
               <div class="boost-label">

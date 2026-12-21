@@ -10,6 +10,7 @@ const label = process.argv[5] || 'desktop';
 const url = process.argv[6] || 'http://127.0.0.1:4173/';
 const isMobile = process.argv.includes('--mobile');
 const useGl = process.argv.includes('--gl');
+const play = process.argv.includes('--play');
 
 const browser = await chromium.launch({
   executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -34,6 +35,10 @@ let state = null;
 try {
   await page.waitForFunction(() => window.__PV && window.__PV.getState().ready, null, { timeout: 30000 });
   await page.waitForTimeout(waitMs);
+  if (play && (await page.evaluate(() => window.__PV.getState().mode)) === 'title') {
+    await page.click('#titleStart');
+    await page.waitForTimeout(1400);
+  }
   state = await page.evaluate(() => window.__PV.getState());
   const perf = await page.evaluate(() => window.__PV.getPerf());
   logs.push(`[perf] ${JSON.stringify(perf)}`);

@@ -5,6 +5,11 @@ const errs = [];
 page.on('pageerror', (e) => errs.push(e.message));
 await page.goto('http://127.0.0.1:4173/?quality=low', { waitUntil: 'load' });
 await page.waitForFunction(() => window.__PV && window.__PV.getState().ready, null, { timeout: 30000 });
+if ((await page.evaluate(() => window.__PV.getState().mode)) === 'title') {
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__PV.getState().mode === 'playing', null, { timeout: 15000 });
+  await page.waitForTimeout(300);
+}
 const state = () => page.evaluate(() => window.__PV.getState());
 const sleep = (ms) => page.waitForTimeout(ms);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));

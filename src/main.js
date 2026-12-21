@@ -3,6 +3,10 @@ import '@fontsource/lilita-one/400.css';
 import '@fontsource-variable/outfit/wght.css';
 import './styles.css';
 import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createWorld } from './world.js';
 import {
   BIKE_SPECS, RIVAL_DEFS, PATROL_DEFS, TIER_INFO,
@@ -23,7 +27,10 @@ import { AudioEngine } from './audio.js';
 const $id = (id) => document.getElementById(id);
 const els = {};
 [
-  'app', 'game-canvas', 'speedlines', 'vignette', 'hud',
+  'app', 'game-canvas', 'speedlines', 'vignette', 'grain', 'hud',
+  'titleScreen', 'titleStart', 'titleStartHint', 'titleStartLabel', 'titleHow',
+  'titleHowPanel', 'titleHowClose', 'titleSound', 'titleSoundLabel', 'titleRank',
+  'titleBanked', 'titleBest', 'titleLifted',
   'brandCard', 'heatStars', 'heatStatus', 'evadeFill',
   'objectiveCard', 'objIcon', 'objEyebrow', 'objTitle', 'objSub',
   'bankValue', 'bestValue', 'bankRank', 'pauseBtn', 'goalFill', 'goalLabel',
@@ -64,6 +71,12 @@ const WEAK_DEVICE =
 const BOOST_SEGMENTS = 12;
 const GOAL = 15000;
 const SAVE_KEY = 'pelican-vice-save-v1';
+// Cinematic title-card staging on Pelican Pier, with the wheel behind Duke.
+const HERO = {
+  x: -24.2, z: -21.8, yaw: 0.2, lookBias: -0.34,
+  camX: -25.3, camY: 2.4, camZ: -14.4,
+  lookX: -26.35, lookY: 2.8, lookZ: -22.5,
+};
 const _v1 = new V3();
 const _v2 = new V3();
 const _v3 = new V3();
@@ -80,6 +93,10 @@ for (let i = 0; i < BOOST_SEGMENTS; i++) {
   els.boostBar.appendChild(seg);
   boostSegs.push(seg);
 }
+const rideStatEls = {};
+document.querySelectorAll('[data-ride-stat]').forEach((el) => {
+  rideStatEls[el.dataset.rideStat] = el;
+});
 
 const RANKS = [
   { min: 0, name: 'SUNBURNT ROOKIE', blurb: 'Everyone starts with sand in their feathers.' },
@@ -223,9 +240,13 @@ const G = {
   perf: { acc: 0, frames: 0, adjusted: false },
   loadingDone: false,
   audioFreshUntil: 0,
+  welcomeTimer: null,
 };
 
 let scene, camera, renderer, world, particles, wrecks, routes, graph, targetRing, targetPointer;
+let composer = null;
+let bloomPass = null;
+let usePost = false;
 
 function saveGame() {
   try {
@@ -254,7 +275,38 @@ function initThree() {
   renderer.shadowMap.enabled = !WEAK_DEVICE;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.setClearColor('#7ecbe7', 1);
+  usePost = !WEAK_DEVICE && !G.touch;
+  if (usePost) {
+    try {
+      const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+      composer = new EffectComposer(renderer, target);
+      composer.addPass(new RenderPass(scene, camera));
+      bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.27, 0.56, 0.82);
+      composer.addPass(bloomPass);
+      composer.addPass(new OutputPass());
+    } catch (err) {
+      console.warn('Bloom unavailable, using direct rendering.', err);
+      composer = null;
+      bloomPass = null;
+      usePost = false;
+    }
+  }
   resize();
+}
+
+function syncComposerSize() {
+  if (!composer) return;
+  const pr = renderer.getPixelRatio();
+  composer.setPixelRatio(pr);
+  composer.setSize(G.viewW, G.viewH);
+  if (bloomPass) {
+    bloomPass.setSize(Math.max(64, Math.floor(G.viewW * pr * 0.5)), Math.max(64, Math.floor(G.viewH * pr * 0.5)));
+  }
+}
+
+function renderScene() {
+  if (composer) composer.render();
+  else renderer.render(scene, camera);
 }
 
 function resize() {
@@ -270,6 +322,7 @@ function resize() {
   camera.updateProjectionMatrix();
   els['game-canvas'].style.width = `${w}px`;
   els['game-canvas'].style.height = `${h}px`;
+  syncComposerSize();
 }
 
 function buildGame() {
@@ -626,12 +679,29 @@ function ensureAudio() {
 
 function onKeyDown(e) {
   if (!G.ready) return;
-  if (GAME_KEYS.has(e.code)) e.preventDefault();
+  const titleButton = G.mode === 'title' && e.target && typeof e.target.closest === 'function' && e.target.closest('button');
+  if (GAME_KEYS.has(e.code) && !(titleButton && (e.code === 'Enter' || e.code === 'Space'))) e.preventDefault();
   if (e.repeat) {
     if (['KeyP', 'Escape', 'KeyE', 'KeyF', 'KeyR', 'Enter'].includes(e.code)) return;
     return;
   }
   ensureAudio();
+  if (G.mode === 'title' && els.titleScreen.classList.contains('open')) {
+    if (els.titleHowPanel.classList.contains('open')) {
+      if (e.code === 'Escape') {
+        e.preventDefault();
+        closeTitleHow();
+        return;
+      }
+      if (titleButton) return;
+      if (e.code === 'Enter' || e.code === 'Space') closeTitleHow();
+      return;
+    }
+    // Let keyboard users activate whichever title button currently has focus.
+    if (titleButton) return;
+    if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyR') beginFromTitle();
+    return;
+  }
   if (e.code === 'KeyP' || e.code === 'Escape') {
     if (G.mode === 'playing' || G.mode === 'paused') togglePause();
     return;
@@ -1972,10 +2042,10 @@ function updateCamera(dt) {
   const speedN = Math.min(1, Math.abs(p.speed) / st.boostSpeed);
   const portrait = camera.aspect < 0.82;
   const compact = camera.aspect < 1.25;
-  const dist = (portrait ? 9.6 : compact ? 8.3 : 7.15) + speedN * 0.7 + (p.boosting ? 0.7 : 0);
-  const height = (portrait ? 4.85 : compact ? 4.25 : 3.86) + speedN * 0.16 - (p.boosting ? 0.08 : 0);
-  const rightOff = portrait ? 0.06 : compact ? 0.42 : 0.52;
-  const lookRight = portrait ? 1.85 : compact ? 1.35 : 1.72;
+  const dist = (portrait ? 9.6 : compact ? 8.1 : 6.8) + speedN * 0.7 + (p.boosting ? 0.7 : 0);
+  const height = (portrait ? 4.85 : compact ? 4.1 : 3.58) + speedN * 0.16 - (p.boosting ? 0.08 : 0);
+  const rightOff = portrait ? 0.06 : compact ? 0.42 : 0.5;
+  const lookRight = portrait ? 1.85 : compact ? 1.35 : 1.68;
   const desired = _v1.set(
     rootPos.x - f.x * dist + r.x * rightOff,
     rootPos.y + height,
@@ -2086,11 +2156,155 @@ function playIntro(kicker, title, sub) {
   G.introTimer = setTimeout(() => els.introCard.classList.remove('show'), 4500);
 }
 
+/* ------------------------------------------------------------------ */
+/*  Cinematic title card                                               */
+/* ------------------------------------------------------------------ */
+
+function updateTitleUI() {
+  const best = G.career.bestShift || 0;
+  const hasCareer = G.career.runs > 0 || best > 0 || G.career.bikesLifted > 0;
+  els.titleRank.textContent = rankFor(best).name;
+  els.titleBanked.textContent = fmtMoney(G.career.totalBanked || 0);
+  els.titleBest.textContent = fmtMoney(best);
+  els.titleLifted.textContent = String(G.career.bikesLifted || 0);
+  els.titleStartLabel.textContent = hasCareer ? 'KEEP RIDING' : 'START RIDING';
+  els.titleStartHint.textContent = hasCareer ? `CONTINUE · BEST SHIFT ${fmtMoney(best)}` : 'SHIFT 1 · GOLDEN HOUR';
+  els.titleSoundLabel.textContent = G.settings.muted ? 'SOUND OFF' : 'SOUND ON';
+  els.titleSound.classList.toggle('off', G.settings.muted);
+}
+
+function updateTitleCamera(dt, snap = false) {
+  const aspect = camera.aspect;
+  const portrait = aspect < 0.82;
+  const compact = aspect < 1.25;
+  const targetFov = portrait ? 60 : compact ? 55 : 52;
+  const t = G.time;
+  const portraitLift = portrait ? 0.35 : 0;
+  const cx = HERO.camX + Math.sin(t * 0.13) * 0.22 + (portrait ? 0.45 : 0);
+  const cy = HERO.camY + Math.sin(t * 0.21) * 0.07 + (portrait ? 0.5 : 0);
+  const cz = HERO.camZ + Math.cos(t * 0.16) * 0.14 - (portrait ? 0.8 : 0);
+  const lx = HERO.lookX + Math.sin(t * 0.17) * 0.09 + (portrait ? 0.75 : 0);
+  const ly = HERO.lookY + Math.sin(t * 0.19) * 0.06 + portraitLift;
+  camera.position.set(cx, cy, cz);
+  camera.lookAt(lx, ly, HERO.lookZ);
+  if (snap) camera.fov = targetFov;
+  else camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-3 * dt));
+  camera.updateProjectionMatrix();
+}
+
+function closeTitleHow() {
+  els.titleHowPanel.classList.remove('open');
+  els.titleHowPanel.setAttribute('aria-hidden', 'true');
+  if (G.mode === 'title') {
+    try {
+      els.titleStart.focus({ preventScroll: true });
+    } catch (err) {
+      /* ignore */
+    }
+  }
+}
+
+function openTitleHow() {
+  els.titleHowPanel.classList.add('open');
+  els.titleHowPanel.setAttribute('aria-hidden', 'false');
+  setTimeout(() => {
+    try {
+      els.titleHowClose.focus({ preventScroll: true });
+    } catch (err) {
+      /* ignore */
+    }
+  }, 80);
+}
+
+function queueWelcomeToast() {
+  clearTimeout(G.welcomeTimer);
+  if (G.touch) return;
+  G.welcomeTimer = setTimeout(() => {
+    if (G.mode === 'playing' && G.toasts.length === 0) {
+      showToast({
+        eyebrow: 'SHIFT 1 · MARIGOLD MILE',
+        title: 'Babs is 19 m ahead — go say hi',
+        sub: 'Hold W to pedal. Pull alongside, then E to snatch or F to kick.',
+        tone: 'cool',
+        mark: '◆',
+        duration: 4200,
+      });
+    }
+  }, 1400);
+}
+
+function enterTitle() {
+  G.mode = 'title';
+  clearTimeout(G.introTimer);
+  clearTimeout(G.welcomeTimer);
+  els.introCard.classList.remove('show');
+  while (els.toasts.firstChild) els.toasts.removeChild(els.toasts.firstChild);
+  G.toasts.length = 0;
+  els.pauseScreen.classList.remove('open');
+  els.bustedScreen.classList.remove('open');
+  els.pauseScreen.setAttribute('aria-hidden', 'true');
+  els.bustedScreen.setAttribute('aria-hidden', 'true');
+  closeTitleHow();
+  els.titleScreen.classList.add('open');
+  els.titleScreen.setAttribute('aria-hidden', 'false');
+  syncOverlayClasses();
+  audio.setPaused(true);
+  const p = G.player;
+  p.root.position.set(HERO.x, groundHeight(HERO.x, HERO.z), HERO.z);
+  p.yaw = HERO.yaw;
+  p.speed = 0;
+  p.steer = 0;
+  p.roll = 0;
+  p.boosting = false;
+  p.pedaling = true;
+  p.cadence = 0;
+  p.cadenceDelta = 0;
+  p.root.rotation.set(0, HERO.yaw, 0);
+  if (p.rider) p.rider.lookBias = HERO.lookBias;
+  G.targetSnatch = null;
+  G.targetKick = null;
+  G.spotted = false;
+  G.camSnap = true;
+  updateRigVisuals(0.016);
+  updateTitleCamera(0.016, true);
+  updateTitleUI();
+  setTimeout(() => {
+    if (G.mode !== 'title' || els.titleHowPanel.classList.contains('open')) return;
+    try {
+      els.titleStart.focus({ preventScroll: true });
+    } catch (err) {
+      /* ignore */
+    }
+  }, 500);
+}
+
+function beginFromTitle() {
+  if (G.mode !== 'title' || G.fade) return;
+  closeTitleHow();
+  ensureAudio();
+  G.fade = true;
+  input.keys.clear();
+  els.fadeCurtain.classList.add('on');
+  els.titleScreen.classList.add('leaving');
+  audio.sfx('ui');
+  setTimeout(() => {
+    els.titleScreen.classList.remove('open', 'leaving');
+    els.titleScreen.setAttribute('aria-hidden', 'true');
+    performReset(true);
+    els.fadeCurtain.classList.remove('on');
+    G.fade = false;
+    G.lastNow = performance.now();
+    audio.sfx('start');
+    queueWelcomeToast();
+  }, 390);
+}
+
 function syncOverlayClasses() {
   const open = els.pauseScreen.classList.contains('open') || els.bustedScreen.classList.contains('open');
   els.app.classList.toggle('overlay-open', open);
   els.app.classList.toggle('is-paused', G.mode === 'paused');
   els.app.classList.toggle('is-busted', G.mode === 'busted');
+  els.app.classList.toggle('title-open', G.mode === 'title');
 }
 
 function showBustedOverlay() {
@@ -2368,14 +2582,14 @@ function buildPromptDock(sig) {
         small = `${spec.name} · ${fmtMoney(spec.value)} — upgrade`;
       }
     }
-    html += `<button class="prompt-btn ${cls}" type="button" data-action="snatch"><span class="prompt-key">E</span><span class="prompt-text"><b>${title}</b><small>${small}</small></span></button>`;
+    html += `<button class="prompt-btn ${cls} prompt-snatch" type="button" data-action="snatch"><span class="prompt-key">E</span><span class="prompt-text"><b>${title}</b><small>${small}</small></span></button>`;
   }
   if (kt) {
     const isPatrol = kt.kind === 'patrol';
     const cls = st ? 'secondary' : 'primary';
     const title = isPatrol ? 'KICK THE PATROL' : 'TAIL KICK';
     const small = isPatrol ? 'Stun them · +20 boost' : 'Send them tumbling · +32 boost';
-    html += `<button class="prompt-btn ${cls}" type="button" data-action="kick"><span class="prompt-key">F</span><span class="prompt-text"><b>${title}</b><small>${small}</small></span></button>`;
+    html += `<button class="prompt-btn ${cls} prompt-kick" type="button" data-action="kick"><span class="prompt-key">F</span><span class="prompt-text"><b>${title}</b><small>${small}</small></span></button>`;
   }
   if (G.hot && G.wanted > 0 && G.fenceNear) {
     html += '<div class="dock-chip warn">TOO HOT TO HOCK<small>Lose the patrol before Big Tuna will touch it.</small></div>';
@@ -3124,9 +3338,9 @@ function performReset(first) {
   G.lastNow = performance.now();
 
   if (first) {
-    playIntro('VICE BAY · 2:42 PM · 86°F', 'MARIGOLD MILE', "Sun's out. Beaks out.");
+    playIntro('VICE BAY · 6:42 PM · 78°F · GOLDEN HOUR', 'MARIGOLD MILE', 'Golden hour. Beaks out.');
   } else {
-    playIntro(`SHIFT ${G.shiftNumber} · VICE BAY`, 'MARIGOLD MILE', 'Same coast. Bigger haul.');
+    playIntro(`SHIFT ${G.shiftNumber} · GOLDEN HOUR`, 'MARIGOLD MILE', 'Same coast. Bigger haul.');
     showToast({
       eyebrow: `SHIFT ${G.shiftNumber} · FRESH START`,
       title: 'Fresh loaner. Fresh victims.',
@@ -3144,6 +3358,23 @@ function frame(now) {
   const raw = G.lastNow ? Math.min(0.05, Math.max(0.0005, (now - G.lastNow) / 1000)) : 0.016;
   G.lastNow = now;
   if (G.mode === 'paused') return;
+
+  if (G.mode === 'title') {
+    const tdt = raw;
+    G.time += tdt;
+    const heroP = G.player;
+    if (heroP && heroP.rider) {
+      // A slow, stationary roll-in: legs and pedals turn while the camera drifts.
+      heroP.cadence += tdt * 1.9;
+      heroP.cadenceDelta = tdt * 1.9;
+    }
+    updateRigVisuals(tdt);
+    hideTargetMarkers();
+    world.update(tdt, G.time, camera, heroP.root.position);
+    updateTitleCamera(raw);
+    renderScene();
+    return;
+  }
 
   if (G.mode === 'playing') {
     let dt = raw;
@@ -3185,10 +3416,20 @@ function frame(now) {
       const fps = G.perf.frames / G.perf.acc;
       G.perf.acc = 0;
       G.perf.frames = 0;
-      if (!G.perf.adjusted && fps < 25 && renderer.getPixelRatio() > 1.05) {
-        renderer.setPixelRatio(1);
-        renderer.setSize(G.viewW, G.viewH, false);
-        G.perf.adjusted = true;
+      if (!G.perf.adjusted && fps < 25) {
+        if (renderer.getPixelRatio() > 1.05) {
+          renderer.setPixelRatio(1);
+          renderer.setSize(G.viewW, G.viewH, false);
+          syncComposerSize();
+          G.perf.adjusted = true;
+        } else if (composer) {
+          // Software / integrated GPUs: trade the bloom pass for a responsive ride.
+          usePost = false;
+          composer = null;
+          bloomPass = null;
+          G.perf.adjusted = true;
+          G.perf.postDropped = true;
+        }
       }
     }
   } else if (G.mode === 'busted') {
@@ -3203,7 +3444,7 @@ function frame(now) {
     updateCamera(raw);
     updateHud(raw);
   }
-  renderer.render(scene, camera);
+  renderScene();
 }
 
 function updateBikeCardHot() {
@@ -3229,6 +3470,14 @@ function updateRideCard(swap = false) {
   els.ridePill.textContent = pill;
   els.ridePill.classList.toggle('hot', G.hot);
   els.ridePill.classList.toggle('gold', G.hot && G.hotValue >= 3500);
+  const stats = spec.stats;
+  const pct = (v) => `${Math.round(clamp(v, 0.08, 1) * 100)}%`;
+  if (rideStatEls.top) {
+    rideStatEls.top.style.width = pct((stats.maxSpeed - 11) / 8.2);
+    rideStatEls.acc.style.width = pct((stats.accel - 7) / 4.2);
+    rideStatEls.grip.style.width = pct((stats.turn - 1.8) / 0.65);
+    rideStatEls.nitro.style.width = pct((stats.boostSpeed - 21) / 7.2);
+  }
   if (swap) {
     els.rideCard.classList.remove('swap');
     void els.rideCard.offsetWidth;
@@ -3313,6 +3562,27 @@ function bindTouchButtons() {
 }
 
 function bindUI() {
+  els.titleStart.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    beginFromTitle();
+  });
+  els.titleHow.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ensureAudio();
+    audio.sfx('ui');
+    openTitleHow();
+  });
+  els.titleHowClose.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    audio.sfx('ui');
+    closeTitleHow();
+  });
+  els.titleSound.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ensureAudio();
+    toggleMute();
+    updateTitleUI();
+  });
   els.pauseBtn.addEventListener('click', (ev) => {
     ev.preventDefault();
     ensureAudio();
@@ -3447,21 +3717,10 @@ async function init() {
     buildGame();
     G.ready = true;
     performReset(true);
+    enterTitle();
     els.loadingScreen.classList.add('hidden');
     G.lastNow = performance.now();
     requestAnimationFrame(frame);
-    setTimeout(() => {
-      if (G.mode === 'playing' && G.toasts.length === 0 && !G.touch) {
-        showToast({
-          eyebrow: 'SHIFT 1 · MARIGOLD MILE',
-          title: 'Babs is 19 m ahead — go say hi',
-          sub: 'Hold W to pedal. Pull alongside, then E to snatch or F to kick.',
-          tone: 'cool',
-          mark: '◆',
-          duration: 4200,
-        });
-      }
-    }, 1000);
   } catch (err) {
     console.error(err);
     if (els.loadingCopy) els.loadingCopy.textContent = 'THE COAST REFUSED TO LOAD — WebGL may be unavailable in this browser.';
@@ -3469,6 +3728,9 @@ async function init() {
 }
 
 window.__PV = {
+  startGame() {
+    beginFromTitle();
+  },
   rigTree(kind = 'player', index = 0) {
     const root = kind === 'player' ? G.player.root : kind === 'rival' ? G.rivals[index].root : G.patrols[index].root;
     const brief = (o, depth = 0) => ({
@@ -3513,6 +3775,8 @@ window.__PV = {
       textures: renderer.info.memory.textures,
       pixelRatio: renderer.getPixelRatio(),
       shadowMap: renderer.shadowMap.enabled,
+      post: usePost,
+      postDropped: Boolean(G.perf.postDropped),
       view: [G.viewW, G.viewH],
       scene: G.sceneCounts,
       rigs: {

@@ -54,8 +54,12 @@ async function raceReset() {
   }
 }
 
-await sleep(400);
 let s = await state();
+check('opens on the cinematic title screen before the ride', s.mode === 'title', s.mode);
+await page.click('#titleStart');
+s = await waitState((x) => x.mode === 'playing', 15000, 'start from title');
+await sleep(350);
+s = await state();
 check('starts in the street on a bicycle', s.mode === 'playing' && s.player.bikeId === 'sunny' && s.player.speed > 0, JSON.stringify(s.player));
 const babs0 = s.rivals.find((r) => r.id === 'babs');
 check('first victim Babs is close ahead', babs0 && Math.abs(babs0.x - s.player.x) < 24 && Math.abs(babs0.z - s.player.z) < 6, JSON.stringify(babs0));

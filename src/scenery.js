@@ -6,7 +6,7 @@ const PI = Math.PI;
 const V3 = THREE.Vector3;
 const { mulberry32 } = T;
 
-export const SUN_DIR = new V3(-0.9, 0.22, -0.34).normalize();
+export const SUN_DIR = new V3(-0.9, 0.165, -0.3).normalize();
 
 const SKY_VERT = `
 varying vec3 vDir;
@@ -50,30 +50,36 @@ float fbm(vec2 p) {
 void main() {
   vec3 d = normalize(vDir);
   float h = max(d.y, 0.0);
-  vec3 horizon = vec3(1.00, 0.63, 0.42);
-  vec3 low = vec3(0.30, 0.73, 0.98);
-  vec3 mid = vec3(0.050, 0.39, 0.88);
-  vec3 top = vec3(0.020, 0.17, 0.65);
+  // Golden hour: molten apricot on the horizon, rose haze, then a deep
+  // periwinkle zenith. The bloom pass turns the sun and lit windows into glow.
+  vec3 horizon = vec3(1.00, 0.42, 0.24);
+  vec3 low = vec3(1.00, 0.55, 0.42);
+  vec3 mid = vec3(0.25, 0.27, 0.68);
+  vec3 top = vec3(0.028, 0.052, 0.25);
   vec3 col = mix(horizon, low, smoothstep(0.0, 0.055, h));
-  col = mix(col, mid, smoothstep(0.035, 0.18, h));
-  col = mix(col, top, smoothstep(0.16, 0.72, h));
+  col = mix(col, mid, smoothstep(0.032, 0.17, h));
+  col = mix(col, top, smoothstep(0.15, 0.68, h));
 
   float sd = max(dot(d, uSunDir), 0.0);
-  col += vec3(1.0, 0.58, 0.27) * pow(sd, 9.0) * 0.34;
-  col += vec3(1.0, 0.82, 0.56) * pow(sd, 80.0) * 0.52;
-  float disc = smoothstep(0.99955, 0.99982, sd);
-  col = mix(col, vec3(1.0, 0.96, 0.80), disc);
-  col += vec3(1.0, 0.90, 0.66) * disc * 0.55;
+  col += vec3(1.0, 0.36, 0.14) * pow(sd, 5.0) * 0.28;
+  col += vec3(1.0, 0.62, 0.29) * pow(sd, 24.0) * 0.42;
+  col += vec3(1.0, 0.84, 0.55) * pow(sd, 120.0) * 0.55;
+  float disc = smoothstep(0.99935, 0.99972, sd);
+  col = mix(col, vec3(1.0, 0.91, 0.68), disc);
+  col += vec3(1.0, 0.68, 0.32) * disc * 0.55;
 
   // feathery high cloud bands
   vec2 cuv = d.xz / (abs(d.y) + 0.26);
   float cl = fbm(cuv * 1.15 + vec2(uTime * 0.014, uTime * 0.004));
-  cl = smoothstep(0.56, 0.80, cl) * smoothstep(0.045, 0.22, h) * (1.0 - smoothstep(0.38, 0.8, h));
-  vec3 cloudCol = mix(vec3(1.0, 0.74, 0.60), vec3(1.0, 0.96, 0.89), smoothstep(0.05, 0.5, h));
-  col = mix(col, cloudCol, cl * 0.48);
+  cl = smoothstep(0.53, 0.80, cl) * smoothstep(0.035, 0.2, h) * (1.0 - smoothstep(0.46, 0.86, h));
+  vec3 cloudCol = mix(vec3(1.0, 0.48, 0.36), vec3(1.0, 0.76, 0.64), smoothstep(0.02, 0.25, h));
+  cloudCol = mix(cloudCol, vec3(0.76, 0.64, 0.84), smoothstep(0.24, 0.6, h));
+  // Sun-kissed bellies and edges on the clouds nearest the light.
+  cloudCol += vec3(1.0, 0.44, 0.20) * pow(sd, 5.0) * 0.75;
+  col = mix(col, cloudCol, cl * 0.58);
 
   if (d.y < 0.0) {
-    col = mix(horizon, vec3(0.06, 0.42, 0.70), smoothstep(0.0, -0.28, d.y));
+    col = mix(horizon, vec3(0.06, 0.16, 0.34), smoothstep(0.0, -0.28, d.y));
   }
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
@@ -118,34 +124,34 @@ void main() {
   float d = max(0.0, -31.3 - vWorld.z);
   float t1 = smoothstep(0.0, 26.0, d);
   float t2 = smoothstep(28.0, 120.0, d);
-  vec3 cShallow = vec3(0.21, 0.86, 0.83);
-  vec3 cMid = vec3(0.035, 0.56, 0.76);
-  vec3 cDeep = vec3(0.018, 0.32, 0.64);
+  vec3 cShallow = vec3(0.21, 0.63, 0.65);
+  vec3 cMid = vec3(0.065, 0.36, 0.56);
+  vec3 cDeep = vec3(0.030, 0.16, 0.41);
   vec3 col = mix(cShallow, cMid, t1);
   col = mix(col, cDeep, t2);
 
   // Glassy swell bands
   float swirl = sin(vWorld.x * 0.12 + vWorld.z * 0.42 + uTime * 0.72 + sin(vWorld.z * 0.18 - uTime * 0.4) * 2.1);
   float swell = smoothstep(0.76, 0.97, swirl) * 0.20 * (1.0 - t2 * 0.55);
-  col += vec3(0.26, 0.48, 0.5) * swell;
+  col += vec3(0.44, 0.36, 0.34) * swell;
 
   // Sparkling facets
   vec2 cell = floor(vWorld.xz * vec2(1.2, 1.9) + vec2(uTime * 0.5, -uTime * 0.75));
   float sparkle = hash21(cell);
   float facet = step(0.988, sparkle) * (0.5 + 0.5 * sin(uTime * 3.2 + sparkle * 30.0));
-  col += vec3(0.9, 0.97, 1.0) * facet * 0.25 * smoothstep(4.0, 22.0, d);
+  col += vec3(1.0, 0.78, 0.52) * facet * 0.36 * smoothstep(4.0, 22.0, d);
 
   // Foam rolling into the shore
   float lines = sin(d * 1.62 - uTime * 1.55 + sin(vWorld.x * 0.13) * 2.4 + sin(vWorld.x * 0.033) * 3.4);
   float foam = smoothstep(0.54, 0.94, lines) * (1.0 - smoothstep(3.0, 17.0, d));
   float edgeFoam = (1.0 - smoothstep(0.0, 2.1, d)) * (0.72 + 0.28 * sin(vWorld.x * 0.62 + uTime * 2.1));
   foam = clamp(max(foam, edgeFoam), 0.0, 1.0);
-  col = mix(col, vec3(1.0, 0.96, 0.89), foam * 0.9);
+  col = mix(col, vec3(1.0, 0.90, 0.76), foam * 0.9);
 
   // Sparse whitecaps farther out
   float cap = smoothstep(0.31, 0.54, vCrest + sin(vWorld.x * 0.28 + vWorld.z * 0.7 + uTime * 0.4) * 0.12)
             * smoothstep(12.0, 44.0, d) * 0.18 * sparkle;
-  col = mix(col, vec3(0.87, 0.97, 1.0), cap);
+  col = mix(col, vec3(1.0, 0.88, 0.76), cap);
 
   // Sun glitter
   vec3 N = normalize(vec3(
@@ -157,12 +163,12 @@ void main() {
   vec3 H = normalize(V + normalize(uSunDir));
   float spec = pow(max(dot(N, H), 0.0), 110.0);
   float glint = step(0.993, sparkle) * smoothstep(0.0, 0.72, spec + 0.22);
-  col += vec3(1.0, 0.91, 0.70) * (spec * 1.25 + glint * 0.95);
+  col += vec3(1.0, 0.69, 0.33) * (spec * 2.0 + glint * 1.35);
 
   // Warm sea haze at the horizon
   float dist = distance(cameraPosition, vWorld);
   float haze = smoothstep(150.0, 430.0, dist);
-  col = mix(col, vec3(1.0, 0.80, 0.65), haze * 0.84);
+  col = mix(col, vec3(1.0, 0.57, 0.40), haze * 0.88);
 
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
@@ -170,9 +176,9 @@ void main() {
 }
 `;
 
-function makeCloudCluster(scale, rng) {
+function makeCloudCluster(scale, rng, tint = '#ffd0b8') {
   const g = new THREE.Group();
-  const mat = new THREE.MeshBasicMaterial({ color: '#fff9f2', transparent: true, opacity: 0.6, depthWrite: false, fog: false, toneMapped: false });
+  const mat = new THREE.MeshBasicMaterial({ color: tint, transparent: true, opacity: 0.58, depthWrite: false, fog: false, toneMapped: false });
   const geo = new THREE.IcosahedronGeometry(1, 2);
   const puffs = 4 + Math.floor(rng() * 3);
   for (let i = 0; i < puffs; i++) {
@@ -265,8 +271,8 @@ function makeSailboat(colorA, colorB, seed) {
 
 export function createScenery(scene, opts = {}) {
   const rng = mulberry32(881);
-  scene.fog = new THREE.Fog(0xf7d8ba, 135, 485);
-  scene.background = new THREE.Color('#7ecbe7');
+  scene.fog = new THREE.Fog(0xd99689, 150, 520);
+  scene.background = new THREE.Color('#b08c9d');
 
   // --- Sky dome
   const skyUniforms = {
@@ -293,9 +299,9 @@ export function createScenery(scene, opts = {}) {
   const sunSprite = new THREE.Sprite(
     new THREE.SpriteMaterial({
       map: T.makeGlowTexture(),
-      color: '#ffe0a3',
+      color: '#ffc17d',
       transparent: true,
-      opacity: 0.74,
+      opacity: 0.48,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       depthTest: true,
@@ -303,15 +309,15 @@ export function createScenery(scene, opts = {}) {
       fog: false,
     })
   );
-  sunSprite.scale.set(180, 180, 1);
+  sunSprite.scale.set(155, 155, 1);
   sunSprite.renderOrder = -4;
   sunSprite.userData.noMerge = true;
   scene.add(sunSprite);
 
   // --- Lights
-  const hemi = new THREE.HemisphereLight(0xc5ecff, 0xf0bd98, 1.5);
+  const hemi = new THREE.HemisphereLight(0x9eb8ff, 0xff9d79, 1.22);
   scene.add(hemi);
-  const sunLight = new THREE.DirectionalLight(0xfff0d0, 2.65);
+  const sunLight = new THREE.DirectionalLight(0xffb071, 2.95);
   sunLight.castShadow = !opts.noShadows;
   sunLight.shadow.mapSize.set(opts.shadowSize || 2048, opts.shadowSize || 2048);
   sunLight.shadow.camera.left = -46;
@@ -324,6 +330,12 @@ export function createScenery(scene, opts = {}) {
   sunLight.shadow.normalBias = 0.035;
   scene.add(sunLight);
   scene.add(sunLight.target);
+  // A cool fill from the opposite side keeps the shadowed plumage readable
+  // and gives the town that blue-hour / golden-hour colour split.
+  const fill = new THREE.DirectionalLight(0x7da8ff, 0.5);
+  fill.position.set(60, 42, 85);
+  scene.add(fill);
+  scene.add(fill.target);
 
   // --- Ocean
   const oceanUniforms = {
@@ -357,7 +369,7 @@ export function createScenery(scene, opts = {}) {
   const clouds = [];
   cloudSpecs.forEach(([x, z, y, s, speed], i) => {
     if (opts.lowQuality && i % 2 === 1) return;
-    const c = makeCloudCluster(s / 30, rng);
+    const c = makeCloudCluster(s / 30, rng, i % 3 === 0 ? '#c7b5dc' : i % 3 === 1 ? '#ffc0a6' : '#ffe0c4');
     c.position.set(x, y, z);
     c.rotation.y = rng() * 2;
     c.userData.speed = speed;
@@ -438,5 +450,5 @@ export function createScenery(scene, opts = {}) {
     }
   }
 
-  return { sky, ocean, sunSprite, sunLight, hemi, clouds, gulls, boats, update, sunDir: SUN_DIR };
+  return { sky, ocean, sunSprite, sunLight, hemi, fill, clouds, gulls, boats, update, sunDir: SUN_DIR };
 }

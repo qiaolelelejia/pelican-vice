@@ -1,8 +1,8 @@
 {
   "name": "pelican-vice",
   "private": true,
-  "version": "1.0.0",
-  "description": "Pelican Vice — a sun-soaked, free-roaming 3D bike-theft caper on the coast of Vice Bay.",
+  "version": "1.1.0",
+  "description": "Pelican Vice — a golden-hour, free-roaming 3D pelican bike-theft caper on the coast of Vice Bay.",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173",
@@ -10,6 +10,7 @@
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "start": "vite preview --host 127.0.0.1 --port 4173",
     "test:flow": "node tests/test-flow.mjs",
+    "test:title": "node tests/test-title.mjs",
     "test:extra": "node tests/test-extra.mjs",
     "test:mobile": "node tests/test-mobile.mjs landscape && node tests/test-mobile.mjs portrait",
     "test:autopilot": "node tests/test-autopilot.mjs"

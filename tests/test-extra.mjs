@@ -23,6 +23,11 @@ page.on('pageerror', (err) => logs.push(`[pageerror] ${err.stack || err.message}
 const open = async () => {
   await page.goto('http://127.0.0.1:4173/?quality=low', { waitUntil: 'load', timeout: 60000 });
   await page.waitForFunction(() => window.__PV && window.__PV.getState().ready, null, { timeout: 30000 });
+  if ((await page.evaluate(() => window.__PV.getState().mode)) === 'title') {
+    await page.click('#titleStart');
+    await page.waitForFunction(() => window.__PV.getState().mode === 'playing', null, { timeout: 15000 });
+    await page.waitForTimeout(250);
+  }
 };
 await open();
 await page.evaluate(() => localStorage.removeItem('pelican-vice-save-v1'));

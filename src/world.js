@@ -3,6 +3,7 @@ import * as T from './textures.js';
 import { createBuildings, BUILDING_SPECS } from './buildings.js';
 import { createScenery } from './scenery.js';
 import { createProps } from './props.js';
+import { createAmbient } from './ambient.js';
 import { M } from './actors.js';
 import { mergeWorldStatic } from './merge-utils.js';
 import {
@@ -192,7 +193,7 @@ export function createWorld(scene, opts = {}) {
   });
 
   // Textured surface materials
-  const asphaltMat = new THREE.MeshStandardMaterial({ map: T.makeAsphaltTexture(), roughness: 0.94, metalness: 0.0 });
+  const asphaltMat = new THREE.MeshStandardMaterial({ map: T.makeAsphaltTexture(), color: '#b9b5ce', roughness: 0.94, metalness: 0.0 });
   const sandMat = new THREE.MeshStandardMaterial({ map: T.makeSandTexture(), roughness: 0.97, metalness: 0.0 });
   const bikeLaneMat = new THREE.MeshStandardMaterial({ map: T.makeBikeLaneTexture(), roughness: 0.9, metalness: 0.0 });
   const concreteMat = new THREE.MeshStandardMaterial({ map: T.makeConcreteTexture('#f1e3c8', '#d4c2a1'), roughness: 0.93, metalness: 0.0 });
@@ -240,6 +241,7 @@ export function createWorld(scene, opts = {}) {
   addBikeLaneArrows(scene);
 
   const props = createProps(scene, colliders);
+  const ambient = createAmbient(scene, props, colliders, { lowQuality: Boolean(opts.lowQuality) });
 
   // Colliders for invisible hard limits inside the world geometry
   // (outer boundaries are enforced by gameplay logic).
@@ -248,6 +250,7 @@ export function createWorld(scene, opts = {}) {
   function update(dt, time, camera, focus) {
     scenery.update(dt, time, camera, focus);
     props.update(dt, time);
+    ambient.update(dt, time);
   }
 
   props.fence.update(0, 1.2);
@@ -259,6 +262,7 @@ export function createWorld(scene, opts = {}) {
     buildingSpecs: BUILDING_SPECS,
     scenery,
     props,
+    ambient,
     update,
     groundHeight,
     surfaceAt,
